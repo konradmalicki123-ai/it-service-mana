@@ -1,0 +1,17 @@
+action read-only: Read the gate: availability bad share 0.2000, latency bad share 0.2000, minimum 40 requests
+run docker compose up -d --no-deps --force-recreate --pull never svcdesk-canary
+action closed-loop: Started the candidate container from the image given to this run
+canary build info ['2.1.0-rc.2']
+weights svcdesk-stable=1
+weights svcdesk-stable=9 svcdesk-canary=1
+action closed-loop: Shifted 10 percent of edge traffic onto the candidate for step 1
+step 1 samples=0 availability_bad=None latency_bad=None stalls=0
+step 1 samples=14 availability_bad=0.0 latency_bad=0.0 stalls=0
+step 1 samples=34 availability_bad=0.0 latency_bad=0.0 stalls=0
+step 1 samples=54 availability_bad=0.0 latency_bad=0.0 stalls=0
+step 1 samples=74 availability_bad=0.0 latency_bad=0.0 stalls=0
+action read-only: Read Prometheus canary /kb/search availability and latency for step 1
+action approve-then-act: Promote the candidate to all traffic
+weights svcdesk-canary=1
+wrote /tmp/itsmlab6-m9q2sg58/run-2-rc.2/record/CHANGE.md
+outcome promoted

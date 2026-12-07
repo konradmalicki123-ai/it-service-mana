@@ -6,8 +6,18 @@ built in Lab 1, extended in the later labs. Keep it public, and keep personal da
 
 ## The one command
 
-    ./itsmlab.sh verify 1            # Linux, macOS
-    .\itsmlab.ps1 verify 1           # Windows PowerShell (once before: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned)
+    ./itsmlab.sh verify 6            # Linux, macOS
+    .\itsmlab.ps1 verify 6           # Windows PowerShell (once before: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned)
+
+Laboratory 6 is the current submission. `verify 6` runs the canary four times. Add `--save` to copy each run into
+`changes/`. One slot, with its timeline, is `./itsmlab.sh release 6 <1-4>`.
+
+## Laboratory 6
+
+`release/compose.yml` is the weighted canary: Caddy on `edge`, stable and canary tracks of svcdesk, kb-index, and
+Prometheus. `deploy.sh <image>` recreates `svcdesk-canary` from that image, shifts 10% of traffic, and reads
+Prometheus. It promotes (exit 0) only when both bad shares stay inside `deploy.config.yaml`. Otherwise it puts the
+weight back on `2.0.0` and exits 3. The script writes `$RELEASE_RECORD_DIR/CHANGE.md` and does not read stdin.
 
 It runs the published Tier A checker (a container) against this directory: builds and starts your service with
 `docker compose`, runs the published checks, prints a table, and exits 0 when every Core spec passes. Add

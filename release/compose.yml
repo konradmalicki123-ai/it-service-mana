@@ -1,0 +1,89 @@
+# ai-generated: 80% - assistant wrote the release stack from the laboratory rules and this login's SLO ladder
+# Weighted canary: edge starts at nearly all traffic on svcdesk-stable. deploy.sh moves the weights.
+services:
+  edge:
+    image: caddy:2.11.4
+    ports:
+      - "${RELEASE_PORT:-8080}:8080"
+      - "${CADDY_ADMIN_PORT:-2019}:2019"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    depends_on:
+      - svcdesk-stable
+      - svcdesk-canary
+
+  svcdesk-stable:
+    image: ghcr.io/swasik/svcdesk-v2-seeded:2.0.0
+    pull_policy: if_not_present
+    environment:
+      KB_INDEX_URL: http://kb-index:8080
+      SVCDESK_BUCKETS: "0.03,0.0348,0.04037,0.04683,0.05432,0.06301,0.07309,0.08479,0.09835,0.1141,0.1323,0.1535,0.1781,0.2066,0.2396,0.278,0.3224,0.374,0.4339,0.5033,0.5838,0.6772,0.7856,0.9113,1.057,1.226,1.422,1.65,1.914,2.22"
+    depends_on:
+      - kb-index
+
+  svcdesk-canary:
+    image: ${CANARY_IMAGE:-ghcr.io/swasik/svcdesk-v2-seeded:2.0.0}
+    pull_policy: if_not_present
+    environment:
+      KB_INDEX_URL: http://kb-index:8080
+      SVCDESK_BUCKETS: "0.03,0.0348,0.04037,0.04683,0.05432,0.06301,0.07309,0.08479,0.09835,0.1141,0.1323,0.1535,0.1781,0.2066,0.2396,0.278,0.3224,0.374,0.4339,0.5033,0.5838,0.6772,0.7856,0.9113,1.057,1.226,1.422,1.65,1.914,2.22"
+    depends_on:
+      - kb-index
+
+  kb-index:
+    image: ghcr.io/swasik/seeded-toxic:2026
+    pull_policy: if_not_present
+    environment:
+      SEEDED_TOXIC_LOGIN: konradmalicki123-ai
+    ports:
+      - "${KB_INDEX_PORT:-8081}:8080"
+
+  prometheus:
+    image: prom/prometheus:v3.15.0
+    pull_policy: if_not_present
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.listen-address=:9090
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    configs:
+      - source: prometheus_yml
+        target: /etc/prometheus/prometheus.yml
+
+configs:
+  caddyfile:
+    content: |
+      {
+      	admin 0.0.0.0:2019
+      	auto_https off
+      }
+
+      :8080 {
+      	reverse_proxy svcdesk-stable:8080 svcdesk-canary:8080 {
+      		lb_policy weighted_round_robin 10000 1
+      		lb_retries 0
+      		fail_duration 0s
+      		transport http {
+      			resolvers 127.0.0.11
+      			dial_timeout 1s
+      			response_header_timeout 2s
+      		}
+      	}
+      }
+  prometheus_yml:
+    content: |
+      global:
+        scrape_interval: 5s
+        scrape_timeout: 4s
+      scrape_configs:
+        - job_name: svcdesk
+          metrics_path: /metrics
+          static_configs:
+            - targets: ["svcdesk-stable:8080"]
+              labels:
+                track: stable
+            - targets: ["svcdesk-canary:8080"]
+              labels:
+                track: canary

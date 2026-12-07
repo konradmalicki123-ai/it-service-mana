@@ -1,0 +1,22 @@
+# ai-generated: 70% - assistant filled the fields; every number is this login's Laboratory 3 SLO
+# Bad-share ceilings: 20 * (1 - 0.99) = 0.20 and 4 * (1 - 0.95) = 0.20.
+# That is above the ~0.6% dependency 5xx in slo.md and below the 30% every bad candidate reaches.
+lab6_deploy:
+  slo:
+    window: 30d
+    availability:
+      objective: 0.99
+    latency:
+      objective: 0.95
+      threshold_seconds: 0.1535
+  gate:
+    availability:
+      max_burn_rate: 20
+    latency:
+      max_burn_rate: 4
+    min_requests: 40
+    interval: 5s
+  steps:
+    - weight: 10
+      min_duration: 20s
+  timeout: 120s
